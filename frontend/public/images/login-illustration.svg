@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="800" height="600" viewBox="0 0 800 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="800" height="600" rx="24" fill="#FFF"/>
+  <g transform="translate(80,60)">
+    <!-- Plate -->
+    <ellipse cx="260" cy="320" rx="160" ry="40" fill="#FFF6EB" stroke="#FFE6C7"/>
+    <circle cx="220" cy="260" r="80" fill="#FFEDD6"/>
+    <!-- Food (simple) -->
+    <path d="M200 230c12-20 40-28 64-12 18 12 24 40 10 58" fill="#FF7A4A"/>
+    <circle cx="230" cy="260" r="10" fill="#FFF"/>
+    <!-- Delivery bag -->
+    <rect x="420" y="160" width="160" height="140" rx="12" fill="#2EA86A" />
+    <rect x="445" y="130" width="110" height="40" rx="8" fill="#57CA87" />
+    <path d="M480 130v-12c0-10 8-18 18-18s18 8 18 18v12" stroke="#1A6E46" stroke-width="3" fill="none"/>
+    <text x="500" y="210" fill="#fff" font-size="18" font-family="Inter, Arial" font-weight="700">Fine Dine</text>
+
+    <!-- Mobile device with OTP hint -->
+    <rect x="40" y="120" width="120" height="220" rx="18" fill="#F3F6F5" stroke="#E6EAE9" />
+    <rect x="60" y="150" width="80" height="34" rx="6" fill="#fff" />
+    <text x="70" y="173" fill="#6b6f72" font-size="12">+91 9•••••••••</text>
+    <rect x="60" y="200" width="80" height="36" rx="6" fill="#2EA86A" />
+    <text x="78" y="224" fill="#fff" font-size="13">Verify</text>
+
+    <!-- Decorative shapes -->
+    <circle cx="40" cy="40" r="18" fill="#FFEDD6" />
+    <circle cx="700" cy="40" r="14" fill="#E8FFF0" />
+
+  </g>
+</svg>

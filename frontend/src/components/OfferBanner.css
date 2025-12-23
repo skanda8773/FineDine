@@ -1,0 +1,22 @@
+.offer-banner {
+  background: linear-gradient(90deg, #ff8a00, #e52e71);
+  color: white;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  margin: 15px 0;
+  animation: fadeSlide 0.5s ease;
+}
+
+@keyframes fadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
