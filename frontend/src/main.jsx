@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 import Home from "./pages/Home.jsx";
 import Menu from "./pages/Menu.jsx";
@@ -55,7 +56,7 @@ function App() {
   <Route path="/login" element={<Layout><Login /></Layout>} />
   <Route path="/track" element={<Layout><TrackOrder /></Layout>} />
 </Routes>
-
+      <SpeedInsights />
     </BrowserRouter>
   );
 }
