@@ -34,8 +34,8 @@ const Reservation = mongoose.models.Reservation || mongoose.model(
   'Reservation',
   new mongoose.Schema(
     {
-      restaurant: String,
-      name: String,
+      restaurantName: String,
+      userName: String,
       phone: String,
       userPhone: String,
       date: String,
@@ -65,7 +65,7 @@ const User = mongoose.models.User || mongoose.model(
     {
       phone: { type: String, unique: true },
       name: String,
-    },
+       },
     { timestamps: true }
   )
 );
@@ -128,6 +128,34 @@ const Checkout = mongoose.models.Checkout || mongoose.model(
       subtotal: Number,
       deliveryFee: Number,
       total: Number,
+      restaurantName: String,
+      userName: String,
+    },
+    { timestamps: true }
+  )
+);
+
+const Cart = mongoose.models.Cart || mongoose.model(
+  'Cart',
+  new mongoose.Schema(
+    {
+      userPhone: { type: String, index: true },
+      userName: String,
+      offers: [String],
+      couponCode: String,
+      items: [
+        {
+          itemId: String,
+          name: String,
+          price: Number,
+          qty: { type: Number, default: 1 },
+          restaurantName: String,
+          restaurantCity: String,
+          img: String,
+        },
+      ],
+      subtotal: { type: Number, default: 0 },
+      active: { type: Boolean, default: true },
     },
     { timestamps: true }
   )
@@ -143,4 +171,5 @@ module.exports = {
   MenuItem,
   Restaurant,
   Checkout,
+  Cart,
 };

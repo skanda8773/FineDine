@@ -9,19 +9,27 @@ export default function Contact() {
     const email = e.target.email.value;
     const message = e.target.message.value;
 
+    // show immediate confirmation to user and send in background
     try {
-      await fetch("http://localhost:4000/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message }),
-      });
-
-      alert("Thanks! A confirmation email has been sent.");
+      alert("Thanks — we will get back to you shortly.");
       e.target.reset();
       setName("");
-    } catch {
-      alert("Failed to submit message");
+    } catch (err) {
+      console.warn('Failed to reset contact form', err);
     }
+
+    // send request without blocking UI
+    (async () => {
+      try {
+        await fetch("http://localhost:4000/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, message }),
+        });
+      } catch (err) {
+        console.warn('Failed to send contact message', err);
+      }
+    })();
   };
 
   return (

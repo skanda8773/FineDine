@@ -48,6 +48,35 @@ export async function verifyOtp(phone, code, name) {
     localStorage.setItem("df_session_id", res.sessionId);
   }
 
+  // If there is a local cart, sync it to the server for this user
+  try {
+    const local = getCart();
+    if (local && local.length > 0 && res?.user?.phone) {
+      const userPhone = res.user.phone;
+      // clear server cart and re-add items to ensure parity
+      await api(`/api/cart/${encodeURIComponent(userPhone)}`, { method: 'DELETE' });
+      const rest = getCartRestaurant();
+      for (const it of local) {
+          await api(`/api/cart/${encodeURIComponent(userPhone)}/items`, {
+            method: 'POST',
+            body: JSON.stringify({
+              itemId: it.id || it.itemId || null,
+              name: it.name || it.title || null,
+              price: Number(it.price || 0),
+              qty: Number(it.qty || it.quantity || 1),
+              restaurantName: rest?.name,
+              restaurantCity: rest?.city,
+              userName: res.user?.name || null,
+              offers: (() => { try { return JSON.parse(localStorage.getItem('df_restaurant_offers') || '[]'); } catch { return []; } })(),
+              couponCode: localStorage.getItem('df_cart_coupon') || null,
+            }),
+          });
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to sync local cart to server', e);
+  }
+
   window.dispatchEvent(new Event("auth-changed"));
   return res.user;
 }
@@ -85,10 +114,53 @@ export function getCart() {
   }
 }
 
-export function setCart(cart) {
+export function setCart(cart, options = { deleteOnEmpty: true }) {
   localStorage.setItem("cart", JSON.stringify(cart || []));
   window.dispatchEvent(new Event("cart-updated"));
+
+  // mirror full cart to backend when user is logged in (fire-and-forget)
+  (async () => {
+    try {
+      const user = getCurrentUser();
+      if (!user) return;
+      const userPhone = user.phone;
+      const rest = getCartRestaurant();
+
+      // If cart is empty
+      if (!cart || (Array.isArray(cart) && cart.length === 0)) {
+        if (options.deleteOnEmpty !== false) {
+          // delete active carts on server (default behavior)
+          await api(`/api/cart/${encodeURIComponent(userPhone)}`, { method: 'DELETE' });
+        } else {
+          // do not modify server cart (used when order is placed and we want to keep DB doc)
+        }
+        return;
+      }
+
+      // otherwise clear active carts then re-add items to ensure parity
+      await api(`/api/cart/${encodeURIComponent(userPhone)}`, { method: 'DELETE' });
+      for (const it of cart || []) {
+        await api(`/api/cart/${encodeURIComponent(userPhone)}/items`, {
+          method: 'POST',
+          body: JSON.stringify({
+            itemId: it.id || it.itemId || null,
+            name: it.name || it.title || null,
+            price: Number(it.price || 0),
+            qty: Number(it.qty || it.quantity || 1),
+            restaurantName: rest?.name,
+            restaurantCity: rest?.city,
+            userName: user?.name || null,
+            offers: (() => { try { return JSON.parse(localStorage.getItem('df_restaurant_offers') || '[]'); } catch { return []; } })(),
+            couponCode: localStorage.getItem('df_cart_coupon') || null,
+          }),
+        });
+      }
+    } catch (e) {
+      console.warn('Failed to sync setCart to server', e);
+    }
+  })();
 }
+
 
 /* ---------------- CART RESTAURANT ---------------- */
 export function getCartRestaurant() {
@@ -140,6 +212,22 @@ export function addToCart(id, price) {
   else cart.push({ id, qty: 1, price });
 
   setCart(cart);
+  
+  // mirror change to backend when user is logged in (fire-and-forget)
+  (async () => {
+    try {
+      const user = getCurrentUser();
+      if (!user) return;
+      const rest = getCartRestaurant();
+      await api(`/api/cart/${encodeURIComponent(user.phone)}/items`, {
+        method: 'POST',
+        body: JSON.stringify({ itemId: id, price: Number(price || 0), qty: 1, name: null, restaurantName: rest?.name, restaurantCity: rest?.city, userName: user?.name || null, offers: (() => { try { return JSON.parse(localStorage.getItem('df_restaurant_offers') || '[]'); } catch { return []; } })(), couponCode: localStorage.getItem('df_cart_coupon') || null }),
+      });
+    } catch (e) {
+      console.warn('Failed to mirror addToCart to server', e);
+    }
+  })();
+
   return cart;
 }
 
@@ -147,6 +235,18 @@ export function removeFromCart(id) {
   const cart = getCart().filter((i) => i.id !== id);
   if (cart.length === 0) clearCartRestaurant();
   setCart(cart);
+  
+  // mirror removal to backend when user is logged in (fire-and-forget)
+  (async () => {
+    try {
+      const user = getCurrentUser();
+      if (!user) return;
+      await api(`/api/cart/${encodeURIComponent(user.phone)}/items/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch (e) {
+      console.warn('Failed to mirror removeFromCart to server', e);
+    }
+  })();
+
   return cart;
 }
 
@@ -174,13 +274,23 @@ export async function createCheckout(payload) {
     sessionId: payload.sessionId,
     userPhone: payload.userPhone,
     name: payload.name,
+    userName: payload.userName || payload.name || (getCurrentUser() ? getCurrentUser().name : undefined),
     mobile: payload.mobile,
     address: payload.address,
+    restaurantName: payload.restaurantName || localStorage.getItem('df_restaurant_name') || undefined,
     subtotal: typeof payload.subtotal === 'number' ? payload.subtotal : Number(payload.subtotal || 0),
     deliveryFee: typeof payload.deliveryFee === 'number' ? payload.deliveryFee : Number(payload.deliveryFee || 0),
     total: typeof payload.total === 'number' ? payload.total : Number(payload.total || 0),
   };
   return api('/api/checkouts', { method: 'POST', body: JSON.stringify(safe) });
+}
+
+export async function deactivateCart(userPhone) {
+  return api(`/api/cart/${encodeURIComponent(userPhone)}/deactivate`, { method: 'POST' });
+}
+
+export async function clearAllServerCarts(userPhone) {
+  return api(`/api/cart/${encodeURIComponent(userPhone)}?all=true`, { method: 'DELETE' });
 }
 
 export async function getOrders() {

@@ -22,6 +22,39 @@ export default function Reserve() {
   const [editId, setEditId] = useState(null);
   const navigate = useNavigate();
 
+  // Helper: parse YYYY-MM-DD to Date (local midnight)
+  const parseDateOnly = (dateStr) => {
+    if (!dateStr) return null;
+    const parts = String(dateStr).split('-');
+    if (parts.length < 3) return new Date(dateStr);
+    const y = Number(parts[0]);
+    const m = Number(parts[1]) - 1;
+    const d = Number(parts[2]);
+    return new Date(y, m, d);
+  };
+
+  // Helper: return true if dateStr is today or in future
+  const isTodayOrFuture = (dateStr) => {
+    const d = parseDateOnly(dateStr);
+    if (!d) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return d >= today;
+  };
+
+  // Helper: convert 24-hour time "HH:MM" to 12-hour with AM/PM
+  const formatTime12 = (time24) => {
+    if (!time24) return time24;
+    const parts = String(time24).split(':');
+    if (parts.length < 2) return time24;
+    let hh = Number(parts[0]);
+    const mm = parts[1];
+    const ampm = hh >= 12 ? 'PM' : 'AM';
+    hh = hh % 12;
+    if (hh === 0) hh = 12;
+    return `${hh}:${mm} ${ampm}`;
+  };
+
   // Load reservations + auto-select restaurant
   // Extracted loader so we can re-run when auth changes
   const loadReservations = async () => {
@@ -33,17 +66,19 @@ export default function Reserve() {
         );
         const data = await res.json();
         // normalize backend reservations to include `id` field for frontend
-        const list = (data.reservations || []).map((it) => ({
-          id: it._id || it.id || String(it._id),
-          restaurant: it.restaurant,
-          name: it.name,
-          phone: it.phone,
-          date: it.date,
-          time: it.time,
-          guests: it.guests,
-          note: it.note,
-          createdAt: it.createdAt,
-        }));
+        const list = (data.reservations || [])
+          .map((it) => ({
+            id: it._id || it.id || String(it._id),
+            restaurant: it.restaurantName || it.restaurant,
+            name: it.userName || it.name,
+            phone: it.phone || it.userPhone,
+            date: it.date,
+            time: it.time,
+            guests: it.guests,
+            note: it.note,
+            createdAt: it.createdAt,
+          }))
+          .filter((r) => isTodayOrFuture(r.date));
         setReservations(list);
       } catch (e) {
         console.error('Failed to load reservations for user', e);
@@ -51,8 +86,9 @@ export default function Reserve() {
       }
     } else {
       const data = JSON.parse(localStorage.getItem('df_reservations') || '[]');
-      data.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-      setReservations(data);
+      const filtered = (data || []).filter((r) => isTodayOrFuture(r.date));
+      filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      setReservations(filtered);
     }
   };
 
@@ -89,8 +125,11 @@ export default function Reserve() {
     // If logged in, send to backend with userPhone
     const payload = {
       restaurant: selectedRestaurant,
+      restaurantName: selectedRestaurant,
       name,
+      userName: name,
       phone,
+      userPhone: phone,
       date,
       time,
       guests,
@@ -173,9 +212,9 @@ export default function Reserve() {
             const updated = data.reservation;
             const normalized = {
               id: updated._id || updated.id || editId,
-              restaurant: updated.restaurant,
-              name: updated.name,
-              phone: updated.phone,
+              restaurant: updated.restaurantName || updated.restaurant,
+              name: updated.userName || updated.name,
+              phone: updated.phone || updated.userPhone,
               date: updated.date,
               time: updated.time,
               guests: updated.guests,
@@ -219,9 +258,9 @@ export default function Reserve() {
           const created = data.reservation;
           const normalized = {
             id: created._id || created.id || Date.now(),
-            restaurant: created.restaurant,
-            name: created.name,
-            phone: created.phone,
+            restaurant: created.restaurantName || created.restaurant,
+            name: created.userName || created.name,
+            phone: created.phone || created.userPhone,
             date: created.date,
             time: created.time,
             guests: created.guests,
@@ -435,7 +474,7 @@ export default function Reserve() {
               <div>
                 <h3>{r.restaurant}</h3>
                 <p>
-                  {r.date} at {r.time}
+                  {r.date} at {formatTime12(r.time)}
                 </p>
                 <p>
                   <b>{r.guests} guests</b>

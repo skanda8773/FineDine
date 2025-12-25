@@ -65,6 +65,7 @@ app.use(require('./routes/reservations')({ models }));
 app.use(require('./routes/contact')({ models, transporter }));
 app.use(require('./routes/menu')({ models }));
 app.use(require('./routes/checkouts')({ models }));
+app.use(require('./routes/cart')({ models }));
 app.use(require('./routes/restaurants')({ models }));
 
 // Debug route: list registered routes (useful when debugging 404s)

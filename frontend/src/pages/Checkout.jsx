@@ -7,6 +7,7 @@ import {
   getSessionId,
   createOrder,
   createCheckout,
+  deactivateCart,
 } from "../utils/api.js";
 import { getCurrentUser, isLoggedIn } from "../utils/api.js";
 import { allDishes } from "../data/dishes";
@@ -119,7 +120,15 @@ export default function Checkout() {
       const res = await createOrder(payload);
 
       try {
-        setCart([]);
+        // mark server-side active cart(s) as inactive so they remain in DB
+        if (isLoggedIn()) {
+          const user = getCurrentUser();
+          if (user?.phone) {
+            await deactivateCart(user.phone).catch(() => {});
+          }
+        }
+        // clear local cart but do not delete server cart documents
+        setCart([], { deleteOnEmpty: false });
       } catch (e) {
         console.error("Failed to clear cart", e);
       }

@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { isLoggedIn } from "../utils/api.js";
+import { isLoggedIn, getCurrentUser, clearCartRestaurant, clearAllServerCarts } from "../utils/api.js";
 import {
   money,
   getCart,
   setCart,
   addToCart,
   removeFromCart,
-  getCartRestaurant,   // ✅ added
+  getCartRestaurant, // ✅ added
 } from "../utils/api.js";
 import { allDishes } from "../data/dishes";
 import { COUPONS } from "../data/coupons";
@@ -125,6 +125,36 @@ export default function Cart() {
         <div>Your cart is empty.</div>
       ) : (
         <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <div />
+            <button
+              className="btn ghost-solid"
+              style={{ padding: '8px 14px' }}
+              onClick={async () => {
+                if (!window.confirm('Clear cart? This will remove all saved cart records from the server.')) return;
+                try {
+                  if (isLoggedIn()) {
+                    const user = getCurrentUser();
+                    if (user?.phone) {
+                      // delete all cart documents for this user on server
+                      await clearAllServerCarts(user.phone);
+                    }
+                  }
+
+                  // always clear local state and stored restaurant
+                  setCart([]);
+                  clearCartRestaurant();
+                  alert('Cart cleared');
+                } catch (e) {
+                  console.error('Failed to clear cart', e);
+                  alert('Failed to clear cart');
+                }
+              }}
+            >
+              Clear Cart
+            </button>
+          </div>
+
           {/* ---------------- CART ITEMS ---------------- */}
           <ul className="cart-list">
             {enrichedCart.map((item) => (

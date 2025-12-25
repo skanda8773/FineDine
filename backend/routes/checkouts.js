@@ -6,8 +6,8 @@ module.exports = ({ models }) => {
   // Create checkout record
   router.post('/api/checkouts', async (req, res) => {
     try {
-      const { sessionId, userPhone, name, mobile, address, subtotal, deliveryFee, total } = req.body;
-      const payload = { sessionId, userPhone, name, mobile, address, subtotal, deliveryFee, total };
+      const { sessionId, userPhone, name, mobile, address, subtotal, deliveryFee, total, restaurantName, userName } = req.body;
+      const payload = { sessionId, userPhone, name, mobile, address, subtotal, deliveryFee, total, restaurantName, userName };
       const chk = await models.Checkout.create(payload);
       console.log('POST /api/checkouts created:', String(chk._id));
       res.json({ checkoutId: chk._id, checkout: chk });

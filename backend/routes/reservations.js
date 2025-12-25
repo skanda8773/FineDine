@@ -6,7 +6,12 @@ module.exports = ({ models }) => {
   router.post('/api/reservations', async (req, res) => {
     try {
       const payload = { ...req.body };
+      // normalize accepted fields to match models.Reservation
       if (req.body.userPhone) payload.userPhone = req.body.userPhone;
+      if (req.body.name) payload.userName = req.body.name;
+      if (req.body.userName) payload.userName = req.body.userName;
+      if (req.body.restaurant) payload.restaurantName = req.body.restaurant;
+      if (req.body.restaurantName) payload.restaurantName = req.body.restaurantName;
 
       const r = await models.Reservation.create(payload);
       res.json({ ok: true, reservation: r });
@@ -62,6 +67,9 @@ module.exports = ({ models }) => {
       const { id } = req.params;
       const { userPhone } = req.query;
       const payload = { ...req.body };
+      // allow mapping of legacy `name`/`restaurant` fields
+      if (req.body.name) payload.userName = req.body.name;
+      if (req.body.restaurant) payload.restaurantName = req.body.restaurant;
 
       const filter = { _id: id };
       if (userPhone) filter.userPhone = userPhone;
